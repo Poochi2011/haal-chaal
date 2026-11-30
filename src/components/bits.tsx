@@ -63,7 +63,7 @@ const AVATAR_TINTS = ["bg-peach-2 text-amber", "bg-lav-2 text-iris", "bg-leaf-so
 export function Avatar({ parent, className = "", textClass = "text-xl" }: { parent: Parent; className?: string; textClass?: string }) {
   if (parent.photo) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={parent.photo} alt="" className={`shrink-0 rounded-full object-cover ${className}`} />;
+    return <img src={parent.photo} alt="" width={320} height={320} decoding="async" className={`shrink-0 rounded-full bg-cream-2 object-cover ${className}`} />;
   }
   const initials = (parent.callName || parent.name || "?").replace(/-ji$/i, "").trim().slice(0, 2).toUpperCase();
   const tint = AVATAR_TINTS[[...parent.id].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_TINTS.length];
@@ -100,6 +100,15 @@ export function ParentSwitcher({ household, active }: { household: Household; ac
 export function SunriseHills({ className = "" }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/hero.jpg" alt="" aria-hidden className={`object-cover object-[70%_60%] ${className}`} />
+    <img
+      src="/hero-1800.webp"
+      srcSet="/hero-900.webp 900w, /hero-1800.webp 1800w"
+      sizes="100vw"
+      alt=""
+      aria-hidden
+      fetchPriority="high"
+      decoding="async"
+      className={`bg-[#f7d9bf] object-cover object-[70%_60%] ${className}`}
+    />
   );
 }
