@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const audio = await fetch(c.recording_url);
     if (!audio.ok || !audio.body) return new Response("no recording yet", { status: 404 });
     return new Response(audio.body, {
-      headers: { "Content-Type": audio.headers.get("content-type") ?? "audio/wav", "Cache-Control": "private, max-age=3600" },
+      headers: { "Content-Type": /^audio\//.test(audio.headers.get("content-type") ?? "") ? audio.headers.get("content-type")! : "audio/wav", "Cache-Control": "private, max-age=3600" },
     });
   } catch {
     return new Response("lookup failed", { status: 502 });
