@@ -9,11 +9,12 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { getLanguage } from "@/lib/languages";
 import { loadClips, playAudio, stopAudio } from "@/lib/recorder";
-import { speak, stopSpeaking } from "@/lib/speech";
+import { speak, stopSpeaking, warmVoices } from "@/lib/speech";
 import type { CallRecord, Parent } from "@/lib/types";
 
 let stopOthers: (() => void) | null = null;
 
+const MALE = /^(papa|pitaji|babuji|appa|abbu|abba|baba|dada|nana|bapu|bauji)\b/i;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export function CallPlayer({ call, parent, className = "" }: { call: CallRecord; parent: Parent; className?: string }) {
@@ -21,6 +22,16 @@ export function CallPlayer({ call, parent, className = "" }: { call: CallRecord;
   const token = useRef(0);
   const stop = () => { token.current++; stopSpeaking(); stopAudio(); setPlaying(false); };
   useEffect(() => () => { token.current++; }, []);
+  // Get ready before the click: voices loaded, the recording already buffering.
+  const preloaded = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    warmVoices();
+    if (!call.retellCallId) return;
+    const a = new Audio(`/api/phone/recording?id=${encodeURIComponent(call.retellCallId)}`);
+    a.preload = "auto";
+    preloaded.current = a;
+    return () => { a.src = ""; preloaded.current = null; };
+  }, [call.retellCallId]);
   useEffect(() => { if (playing) stop(); }, [call.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const recorded = Boolean(call.retellCallId || call.hasClips);
@@ -35,7 +46,7 @@ export function CallPlayer({ call, parent, className = "" }: { call: CallRecord;
     setPlaying(true);
     const locale = getLanguage(parent.language).speech;
     if (call.retellCallId) {
-      await playAudio(`/api/phone/recording?id=${encodeURIComponent(call.retellCallId)}`);
+      await playAudio(preloaded.current ?? `/api/phone/recording?id=${encodeURIComponent(call.retellCallId)}`);
     } else {
       const clips = call.hasClips ? (await loadClips(call.id)) ?? {} : {};
       for (const [i, t] of call.transcript.entries()) {
@@ -44,7 +55,7 @@ export function CallPlayer({ call, parent, className = "" }: { call: CallRecord;
         const text = t.text.replace(/^\[unclear\]\s*/, "");
         if (t.role === "ai") await speak(text, locale);
         else if (clips[i]) await playAudio(clips[i]);
-        else await speak(text, locale, 0.9, "parent");
+        else await speak(text, locale, 0.9, MALE.test(parent.callName) ? "parent-male" : "parent");
       }
     }
     if (me === token.current) { setPlaying(false); stopOthers = null; }
@@ -62,7 +73,7 @@ export function CallPlayer({ call, parent, className = "" }: { call: CallRecord;
       </span>
       <span className="shrink-0 text-right text-[14px] font-medium leading-tight text-muted">
         {playing ? "Stop" : "Listen to the call"}
-        {!playing && <span className="block text-[11.5px] font-normal">{recorded ? "Recording" : "Replay"}{call.durationSec ? ` · ${mmss(call.durationSec)}` : ""}</span>}
+        {!playing && <span className="block text-[11.5px] font-normal">{recorded ? `Recording${call.durationSec ? ` · ${mmss(call.durationSec)}` : ""}` : "Replay"}</span>}
       </span>
     </button>
   );

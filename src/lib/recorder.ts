@@ -86,13 +86,14 @@ export function callRecorder() {
 let current: HTMLAudioElement | null = null;
 
 /** Plays an audio URL or blob; resolves when it ends or is stopped. */
-export function playAudio(src: string | Blob): Promise<void> {
+export function playAudio(src: string | Blob | HTMLAudioElement): Promise<void> {
   stopAudio();
-  const url = typeof src === "string" ? src : URL.createObjectURL(src);
-  const a = new Audio(url);
+  const url = typeof src === "string" ? src : src instanceof Blob ? URL.createObjectURL(src) : "";
+  const a = src instanceof HTMLAudioElement ? src : new Audio(url);
+  if (src instanceof HTMLAudioElement) a.currentTime = 0;
   current = a;
   return new Promise((resolve) => {
-    const done = () => { if (typeof src !== "string") URL.revokeObjectURL(url); if (current === a) current = null; resolve(); };
+    const done = () => { if (src instanceof Blob) URL.revokeObjectURL(url); if (current === a) current = null; resolve(); };
     a.onended = a.onerror = a.onpause = done;
     a.play().catch(done);
   });

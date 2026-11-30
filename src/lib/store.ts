@@ -70,7 +70,16 @@ export function setActiveId(id: string) {
 
 export function loadCalls(): CallRecord[] {
   const c = read<CallRecord[]>(CALLS_KEY);
-  if (c) return c;
+  if (c) {
+    // Older versions saved only two lines per sample call: swap in the full conversations.
+    if (c.some((x) => x.id.startsWith("seed-") && x.transcript.length <= 2)) {
+      const fresh = new Map(sampleHistory().map((x) => [x.id, x.transcript]));
+      const up = c.map((x) => (x.id.startsWith("seed-") && fresh.has(x.id) ? { ...x, transcript: fresh.get(x.id)! } : x));
+      write(CALLS_KEY, up);
+      return up;
+    }
+    return c;
+  }
   const seeded = sampleHistory();
   write(CALLS_KEY, seeded);
   return seeded;

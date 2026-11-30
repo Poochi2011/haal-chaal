@@ -50,6 +50,11 @@ export async function pickVoice(locale: string): Promise<SpeechSynthesisVoice | 
   return [...pool].sort((a, b) => score(b) - score(a))[0];
 }
 
+/** Loads the voice list early so the first play starts at once. */
+export function warmVoices() {
+  if (speechSupported().speak) speechSynthesis.getVoices();
+}
+
 export async function hasVoiceFor(locale: string): Promise<boolean> {
   return (await pickVoice(locale)) !== null;
 }
@@ -61,22 +66,16 @@ let speakToken = 0;
  * sound far less robotic in short phrases). Resolves when finished, or at once
  * if the browser has no voice for this language.
  */
-/** A second voice for the same language (the parent, when replaying a call). */
-async function otherVoice(locale: string): Promise<{ voice: SpeechSynthesisVoice; pitch: number } | null> {
-  const main = await pickVoice(locale);
-  if (!main) return null;
-  const base = locale.split("-")[0];
-  const alt = speechSynthesis.getVoices().find((v) => v !== main && (v.lang.replace("_", "-") === locale || v.lang.toLowerCase().startsWith(base)));
-  return alt ? { voice: alt, pitch: 1 } : { voice: main, pitch: 0.8 };
-}
-
-export async function speak(text: string, locale: string, rate = 0.95, as: "caller" | "parent" = "caller"): Promise<void> {
+export async function speak(text: string, locale: string, rate = 0.95, as: "caller" | "parent" | "parent-male" = "caller"): Promise<void> {
   if (!speechSupported().speak) return;
-  speechSynthesis.cancel();
-  const picked = as === "parent" ? await otherVoice(locale) : null;
-  const voice = picked?.voice ?? (await pickVoice(locale));
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  // The parent (when replaying a call) uses the same good voice, slower and
+  // lower: Apple's second voices (e.g. Lekha) are often listed but not
+  // installed, and then say nothing at all.
+  const voice = await pickVoice(locale);
   if (!voice) return;
-  const pitch = picked?.pitch ?? 1;
+  const pitch = as === "parent-male" ? 0.55 : as === "parent" ? 0.85 : 1;
+  if (as !== "caller") rate = Math.min(rate, 0.88);
   const token = ++speakToken;
   text = speakable(text, voice.lang);
   const parts = text.match(/[^.!?।|]+[.!?।|]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [text];
@@ -90,7 +89,15 @@ export async function speak(text: string, locale: string, rate = 0.95, as: "call
       u.pitch = pitch;
       // Chrome sometimes never fires onend; keep a timeout guard.
       const guard = setTimeout(resolve, 2000 + part.length * 130);
-      u.onend = u.onerror = () => { clearTimeout(guard); resolve(); };
+      // Apple's voices in Chrome (e.g. Lekha) fire "end" while still talking, so
+      // also wait until the engine is really quiet before the next line.
+      const finish = () => {
+        clearTimeout(guard);
+        const t0 = Date.now();
+        const poll = () => (speechSynthesis.speaking && Date.now() - t0 < 15000 ? setTimeout(poll, 60) : resolve());
+        setTimeout(poll, 60);
+      };
+      u.onend = u.onerror = finish;
       speechSynthesis.speak(u);
     });
     if (i < parts.length - 1) await new Promise((r) => setTimeout(r, 180));
