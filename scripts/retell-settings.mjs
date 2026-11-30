@@ -20,7 +20,19 @@ export const LLM_SETTINGS = {
   ],
 };
 
+// How the phone voice says Indian words written in Latin script (mostly in
+// English calls: "Hello Amma, this is Haal-Chaal calling").
+export const PRONUNCIATIONS = [
+  ["Haal-Chaal", "hɑːl tʃɑːl"], ["Haal Chaal", "hɑːl tʃɑːl"],
+  ["Amma", "ˈʌmmɑː"], ["Appa", "ˈʌppɑː"], ["Amma-ji", "ˈʌmmɑː dʒiː"], ["Appa-ji", "ˈʌppɑː dʒiː"],
+  ["Mummy-ji", "ˈmʌmmiː dʒiː"], ["Papa-ji", "ˈpɑːpɑː dʒiː"], ["Papa", "ˈpɑːpɑː"],
+  ["Ammi", "ˈʌmmiː"], ["Abbu", "ˈʌbbuː"], ["Aai", "ɑːiː"], ["Baba", "ˈbɑːbɑː"],
+  ["Dadi", "ˈdɑːdiː"], ["Nani", "ˈnɑːniː"], ["Paati", "ˈpɑːʈːiː"], ["Thatha", "ˈt̪ɑːt̪ːɑː"],
+  ["Namaste", "nəˈmʌsteː"], ["Namaskar", "nəmʌsˈkɑːr"],
+].map(([word, phoneme]) => ({ word, alphabet: "ipa", phoneme }));
+
 export const AGENT_FAILSAFES = {
+  pronunciation_dictionary: PRONUNCIATIONS,
   begin_message_delay_ms: 800,          // let them finish saying "hello?" first
   interruption_sensitivity: 0.5,        // background noise doesn't cut the agent off
   reminder_trigger_ms: 8000,            // after 8 s of quiet, check they're still there

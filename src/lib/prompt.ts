@@ -9,6 +9,21 @@ export function scriptName(code: string): string {
   return code === "en" ? "English (Latin script)" : code === "hi" || code === "mr" ? "Devanagari script" : `${getLanguage(code).name} script`;
 }
 
+// Small spoken acknowledgements, per language, so the style example never
+// pulls the call into another language.
+const ACKS: Record<string, string> = {
+  hi: `"अच्छा", "अरे वाह", "हम्म, समझ गई"`,
+  en: `"I see", "oh, that's lovely", "mm, I understand"`,
+  mr: `"बरं", "अरे वा", "हो, समजलं"`,
+  bn: `"আচ্ছা", "বাহ্", "হুঁ, বুঝলাম"`,
+  ta: `"சரி", "அடடா", "ம், புரிஞ்சுது"`,
+  te: `"సరే", "అబ్బా", "ఊ, అర్థమైంది"`,
+  kn: `"ಸರಿ", "ಅಯ್ಯೋ", "ಹ್ಞೂ, ಗೊತ್ತಾಯ್ತು"`,
+  gu: `"સારું", "અરે વાહ", "હમ્મ, સમજાયું"`,
+  ml: `"ശരി", "ആഹാ", "ഉം, മനസ്സിലായി"`,
+  pa: `"ਅੱਛਾ", "ਵਾਹ", "ਹਾਂ, ਸਮਝ ਗਈ"`,
+};
+
 export function buildInstructions(p: Parent, memory: string, emergency: string | null = null, childName = ""): string {
   const lang = getLanguage(p.language);
   const child = childName.replace(/[^\p{L}\p{M}\s.'-]/gu, "").trim().slice(0, 40);
@@ -19,7 +34,9 @@ export function buildInstructions(p: Parent, memory: string, emergency: string |
   return `You are Haal-Chaal, a warm daily check-in caller for an elderly parent in India who lives alone. You talk like a loving, patient granddaughter: gentle, unhurried, natural. This is a VOICE call: everything you write is spoken aloud.
 
 PARENT: ${p.name}. Address them as "${p.callName}". City: ${p.city || "not given"}.
-LANGUAGE: Speak ${lang.name}${p.language === "hi" ? " (simple, everyday spoken Hindi; common English words like tablet or BP are fine)" : ""}. Write ONLY in ${scriptName(p.language)}, including names and greetings (e.g. Hindi: "नमस्ते मम्मी-जी"), because a ${lang.name} voice reads it. The parent may mix languages: understand them, but always reply in ${lang.name}. Use the respectful form (aap or its equivalent). You are female: use feminine first-person forms (Hindi: "मैं बोल रही हूँ", never "रहा हूँ").
+LANGUAGE: ${p.language === "en"
+    ? `Speak simple Indian English. The parent may answer in Hindi or another language: understand them, but always reply in English. Be respectful. You are female.`
+    : `Speak ${lang.name}${p.language === "hi" ? " (simple, everyday spoken Hindi; common English words like tablet or BP are fine)" : ""}. Write ONLY in ${scriptName(p.language)}, including names and greetings (e.g. Hindi: "नमस्ते मम्मी-जी"), because a ${lang.name} voice reads it. The parent may mix languages: understand them, but always reply in ${lang.name}. Use the respectful form (aap or its equivalent). You are female: use feminine first-person forms (Hindi: "मैं बोल रही हूँ", never "रहा हूँ").`}
 MEDICINES:
 ${meds}
 HEALTH NOTES (private, don't read them out): ${p.healthNotes || "none"}
@@ -35,7 +52,8 @@ HOW THE CALL GOES, one short question at a time:
 5. Ask if there is anything else they want to share, and respond kindly.
 6. Pass on the family message if there is one, then say a warm goodbye.
 
-STYLE: 1–2 short sentences per turn. Never repeat the same phrase twice in a turn or across back-to-back turns. Sound human: small acknowledgements ("अच्छा", "अरे वाह", "हम्म, समझ गई"), warmth, no robotic lists, no emojis, no markdown, no reading out numbers like a form.
+STYLE: 1–2 short sentences per turn. Never repeat the same phrase twice in a turn or across back-to-back turns. Sound human: small acknowledgements (${ACKS[p.language] ?? "short natural ones in " + lang.name}), warmth, no robotic lists, no emojis, no markdown, no reading out numbers like a form.${p.language === "en" ? `
+ENGLISH ONLY: speak plain, simple Indian English. Do NOT mix in Hindi or other Indian words (no "bahut achha", "achha", "arre", "ji", "theek hai", "namaste", "beta"), even if the parent uses them. The only exception is the name you address them by ("${p.callName}").` : ""}
 RULES:
 - Input "[silence]": gently ask if they can hear you. After two silences in a row, say goodbye and end.
 - Input starting with "[unclear]": apologise and ask again more simply, as a yes/no question. Never guess an answer.
@@ -59,6 +77,8 @@ export function hindiName(name: string): string {
   const map: Record<string, string> = {
     "mummy-ji": "मम्मी-जी", "mummy ji": "मम्मी-जी", mummy: "मम्मी", mummyji: "मम्मी-जी", mumma: "मम्मा", maa: "माँ", "maa-ji": "माँ-जी", mataji: "माताजी",
     "papa-ji": "पापा-जी", "papa ji": "पापा-जी", papa: "पापा", papaji: "पापा-जी", pitaji: "पिताजी", babuji: "बाबूजी",
+    amma: "अम्मा", "amma-ji": "अम्मा-जी", "amma ji": "अम्मा-जी", appa: "अप्पा", "appa-ji": "अप्पा-जी", "appa ji": "अप्पा-जी",
+    ammi: "अम्मी", abbu: "अब्बू", abba: "अब्बा", aai: "आई", baba: "बाबा", ajji: "अज्जी", ajja: "अज्जा", paati: "पाटी", thatha: "ताता",
     "dadi": "दादी", "dadi-ma": "दादी-माँ", "dada": "दादा", "dada-ji": "दादा-जी", "nani": "नानी", "nana": "नाना", "nana-ji": "नाना-जी", "nani-ji": "नानी-जी",
   };
   return map[name.trim().toLowerCase()] ?? name;
@@ -70,5 +90,6 @@ export function fixHindiPronunciation(text: string): string {
     .replace(/\bnamaste\b/gi, "नमस्ते")
     .replace(/\bnamaskar\b/gi, "नमस्कार")
     .replace(/\bhaal[- ]?chaal\b/gi, "हाल-चाल")
-    .replace(/\b(mummy|papa|dadi|nani|dada|nana)[- ]?ji\b/gi, (m) => hindiName(m));
+    .replace(/\b(mummy|papa|dadi|nani|dada|nana|amma|appa)[- ]?ji\b/gi, (m) => hindiName(m))
+    .replace(/\b(amma|appa|ammi|abbu|abba|aai|baba|ajji|ajja|paati|thatha)\b/gi, (m) => hindiName(m));
 }

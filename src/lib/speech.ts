@@ -3,6 +3,8 @@
 // Browser speech: listening (Web Speech API recognition) and speaking
 // (speechSynthesis). Free, no API key, and supports Indian locales in Chrome.
 
+import { fixHindiPronunciation } from "./prompt";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Rec = any;
 
@@ -32,6 +34,13 @@ export async function pickVoice(locale: string): Promise<SpeechSynthesisVoice | 
   const exact = voices.filter((v) => v.lang.replace("_", "-") === locale);
   const sameLang = voices.filter((v) => v.lang.toLowerCase().startsWith(base));
   const pool = exact.length ? exact : sameLang;
+  // Chrome on a Mac has no good Indian English voice: en-IN falls back to
+  // Apple's robotic "Rishi". Google's Hindi voice reads English in a natural
+  // Indian accent and says Indian words (Haal-Chaal, Amma) properly, so use it.
+  if (locale === "en-IN" && !pool.some((v) => /google|premium|enhanced|natural|neural/i.test(v.name))) {
+    const googleHindi = voices.find((v) => /google/i.test(v.name) && v.lang.replace("_", "-") === "hi-IN");
+    if (googleHindi) return googleHindi;
+  }
   if (!pool.length) return null;
   // Google's network voices sound the most natural in Chrome; then Apple's
   // enhanced/premium voices; then any female Indian voice.
@@ -58,6 +67,7 @@ export async function speak(text: string, locale: string, rate = 0.95): Promise<
   const voice = await pickVoice(locale);
   if (!voice) return;
   const token = ++speakToken;
+  text = speakable(text, voice.lang);
   const parts = text.match(/[^.!?।|]+[.!?।|]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [text];
   for (const [i, part] of parts.entries()) {
     if (token !== speakToken) return; // cancelled
@@ -74,6 +84,16 @@ export async function speak(text: string, locale: string, rate = 0.95): Promise<
     });
     if (i < parts.length - 1) await new Promise((r) => setTimeout(r, 180));
   }
+}
+
+/**
+ * What the voice reads (captions keep the original text). A Hindi voice says
+ * Indian words naturally when they're written in Devanagari; an English voice
+ * reads a hyphenated "Haal-Chaal" as two clipped words.
+ */
+export function speakable(text: string, voiceLang: string): string {
+  if (voiceLang.replace("_", "-").startsWith("hi")) return fixHindiPronunciation(text);
+  return text.replace(/\bhaal-chaal\b/gi, "Haal Chaal");
 }
 
 export function stopSpeaking() {

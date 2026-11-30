@@ -10,18 +10,17 @@ Built for **Build for Bharat · India Runs on Voice** (Scaler × Wispr Flow), Ro
 
 ## Run it
 
+Needs Docker (Docker Desktop, OrbStack or similar) and Chrome.
+
 ```bash
+git clone https://github.com/Poochi2011/haal-chaal.git
+cd haal-chaal
 docker compose up --build
 ```
 
-Open **http://localhost:3000** in Chrome. No keys are needed: without an API key the app runs in **demo mode**, with a scripted Hindi/English call and a rule-based summary.
+Run the last command inside the `haal-chaal` folder: Docker reads `docker-compose.yml` from there, so no file name is needed. The first build takes a few minutes. Then open **http://localhost:3000** in Chrome. Stop it with `Ctrl+C`, or `docker compose down`.
 
-For the live AI conversation in 10 languages, set a key first:
-
-```bash
-cp .env.example .env    # then put your Anthropic key in it
-docker compose --env-file .env up --build
-```
+**No API key is needed.** A copy without its own key sends the AI requests to the hosted app (https://haal-chaal-alpha.vercel.app), which holds the key on its server, so the full AI conversation works in all 10 languages. If that can't be reached, the app falls back to **demo mode**: a scripted Hindi/English call and a rule-based summary.
 
 Local dev without Docker: `npm install && npm run dev`.
 
@@ -47,7 +46,8 @@ Browser (Chrome)
 Next.js server
  ├─ POST /api/turn     next line of the conversation (Claude Haiku 5.5, forced JSON via tool)
  └─ POST /api/extract  call → medicines / food / sleep / mood / complaints / emergency
-        └─ no key or AI error → demo script + rule-based extraction (src/lib/demo.ts)
+        ├─ no key here → same request to the hosted app, which holds the key (src/lib/liveProxy.ts)
+        └─ AI unreachable or error → demo script + rule-based extraction (src/lib/demo.ts)
 ```
 
 | Part | What we use | If it fails |

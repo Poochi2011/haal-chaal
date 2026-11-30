@@ -8,6 +8,7 @@ import { LANGUAGES, getLanguage } from "@/lib/languages";
 import { memoryNotes } from "@/lib/insights";
 import { detectEmergency } from "@/lib/safety";
 import { isoDay } from "@/lib/seed";
+import { callRecorder, saveClips } from "@/lib/recorder";
 import { hasVoiceFor, listenOnce, speak, speechSupported, stopSpeaking, type ListenResult } from "@/lib/speech";
 import { getActiveId, loadCalls, loadHousehold, saveCall, saveParent, setActiveId } from "@/lib/store";
 import { callFamilyAboutEmergency, getPin, setPin as storePin } from "@/lib/alert";
@@ -69,6 +70,9 @@ export default function CallPage() {
   const [now, setNow] = useState(Date.now());
 
   const transcript = useRef<Turn[]>([]);
+  const recorder = useRef(callRecorder());
+  const clips = useRef<Record<number, Blob>>({});
+  useEffect(() => () => recorder.current.close(), []);
   const ended = useRef(false);
   const typedResolve = useRef<((r: ListenResult) => void) | null>(null);
   const answerResolve = useRef<((r: ListenResult) => void) | null>(null);
@@ -130,6 +134,7 @@ export default function CallPage() {
   // ---------- in-browser call ----------
   const startMic = () => {
     if (!speechSupported().listen || !answerResolve.current) return;
+    void recorder.current.start();
     const l = listenOnce(lang.speech, setLive);
     cancelListen.current = l.cancel;
     l.promise.then((r) => answerResolve.current?.(r));
@@ -144,11 +149,12 @@ export default function CallPage() {
     const next = !typingRef.current;
     typingRef.current = next;
     setTyping(next);
-    if (next) { cancelListen.current?.(); setLive(""); } else startMic();
+    if (next) { cancelListen.current?.(); void recorder.current.stop(); setLive(""); } else startMic();
   };
 
   const runBrowserCall = async () => {
     startedAt.current = Date.now();
+    clips.current = {};
     const { memory, lastComplaint } = context();
     const voiceOk = await hasVoiceFor(lang.speech);
     setNoVoice(!voiceOk);
@@ -187,6 +193,8 @@ export default function CallPage() {
         ans = await new Promise<ListenResult>((resolve) => { typedResolve.current = resolve; });
       }
       typedResolve.current = null;
+      const clip = await recorder.current.stop();
+      if (clip && ans.text.trim() && !typingRef.current) clips.current[transcript.current.length] = clip;
       let text = ans.text.trim();
       if (!text) text = "[silence]";
       else if (ans.confidence > 0 && ans.confidence < 0.45) text = `[unclear] ${text}`;
@@ -227,19 +235,20 @@ export default function CallPage() {
         }
         if (st.done && !st.answered) { missed("phone"); return; }
         if (st.done) {
-          await finish({ emergency: false, via: "phone", answered: true, durationSec: st.durationSec });
+          await finish({ emergency: false, via: "phone", answered: true, durationSec: st.durationSec, retellCallId: callId });
           return;
         }
       } catch { /* keep polling */ }
     }
   };
 
-  const finish = async (o: { emergency: boolean; via: "browser" | "phone"; declined?: boolean; answered?: boolean; durationSec?: number; attempts?: number }) => {
+  const finish = async (o: { emergency: boolean; via: "browser" | "phone"; declined?: boolean; answered?: boolean; durationSec?: number; attempts?: number; retellCallId?: string }) => {
     setRetryAt(null);
     ended.current = true;
     stopSpeaking();
     cancelListen.current?.();
     setPhase("saving");
+    recorder.current.close();
     const t = transcript.current;
     const answered = !o.declined && (o.answered ?? t.some((x) => x.role === "parent" && x.text !== "[silence]"));
     let summary: CallSummary | undefined;
@@ -247,8 +256,12 @@ export default function CallPage() {
       try { summary = (await post<{ summary: CallSummary }>("/api/extract", { parent, transcript: t })).summary; } catch { /* saved without summary */ }
     }
     const emergency = o.emergency || Boolean(summary?.emergency) || t.some((x) => x.role === "parent" && detectEmergency(x.text));
+    const recId = `call-${Date.now()}`;
+    const hasClips = o.via === "browser" && answered ? await saveClips(recId, clips.current) : false;
     const rec: CallRecord = {
-      id: `call-${Date.now()}`,
+      id: recId,
+      retellCallId: o.retellCallId,
+      hasClips: hasClips || undefined,
       parentId: parent.id,
       date: isoDay(0),
       status: emergency ? "emergency" : answered ? "completed" : "no_answer",

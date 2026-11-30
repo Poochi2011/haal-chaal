@@ -2,6 +2,7 @@
 
 import { getClient, structured } from "@/lib/ai";
 import { demoExtract } from "@/lib/demo";
+import { proxyToLive } from "@/lib/liveProxy";
 import { detectEmergency } from "@/lib/safety";
 import type { CallSummary, Parent, Turn } from "@/lib/types";
 import { doseText } from "@/lib/types";
@@ -12,10 +13,11 @@ interface Body {
 }
 
 export async function POST(req: Request) {
-  const { parent: family, transcript } = (await req.json()) as Body;
+  const body = (await req.json()) as Body;
+  const { parent: family, transcript } = body;
   const client = getClient();
   const fallback = () => ({ summary: demoExtract(family, transcript), mode: "demo" as const });
-  if (!client) return Response.json(fallback());
+  if (!client) return (await proxyToLive(req, body, "/api/extract")) ?? Response.json(fallback());
 
   const medList = family.medicines.map((m) => `"${m.id}": ${m.name} (${doseText(m)})`).join(", ");
   const convo = transcript

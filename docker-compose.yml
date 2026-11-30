@@ -4,6 +4,8 @@ services:
     ports:
       - 3000:3000
     environment:
-      # Optional. Without a key the app runs in demo mode (scripted call, rule-based summary).
+      # Optional. Without a key, AI requests go to the hosted app (no key needed);
+      # set HAAL_CHAAL_AI_PROXY=off for the offline demo script instead.
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - HAAL_CHAAL_AI_PROXY=${HAAL_CHAAL_AI_PROXY:-https://haal-chaal-alpha.vercel.app}
     restart: unless-stopped

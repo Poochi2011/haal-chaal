@@ -3,6 +3,7 @@
 
 import { getClient, structured } from "@/lib/ai";
 import { demoTurn } from "@/lib/demo";
+import { proxyToLive } from "@/lib/liveProxy";
 import { getLanguage } from "@/lib/languages";
 import { buildInstructions, defaultGreeting, fixHindiPronunciation, scriptName } from "@/lib/prompt";
 import { detectEmergency } from "@/lib/safety";
@@ -45,8 +46,13 @@ async function nativeGreeting(client: Anthropic | null, p: Parent): Promise<stri
 }
 
 export async function POST(req: Request) {
-  const { parent, transcript, memory, lastComplaint, childName } = (await req.json()) as Body;
+  const body = (await req.json()) as Body;
+  const { parent, transcript, memory, lastComplaint, childName } = body;
   const client = getClient();
+  if (!client) {
+    const live = await proxyToLive(req, body, "/api/turn");
+    if (live) return live;
+  }
 
   // Opening line: the family's own greeting, or our default.
   if (transcript.length === 0) {

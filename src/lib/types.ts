@@ -65,6 +65,8 @@ export interface CallRecord {
   summary?: CallSummary;
   messageDelivered?: string;
   attempts?: number;     // how many times we rang before giving up (missed calls)
+  retellCallId?: string; // real phone calls: the recording is played from Retell
+  hasClips?: boolean;    // in-browser calls: the parent's answers were recorded (IndexedDB)
 }
 
 export type AlertLevel = "red" | "amber";
