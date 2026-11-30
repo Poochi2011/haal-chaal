@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, Phone, PhoneMissed, Siren } from "lucide-react";
 import { Mark, medsStatus, ParentSwitcher } from "@/components/bits";
+import { CallPlayer } from "@/components/CallPlayer";
 import { prettyDate } from "@/lib/insights";
 import { useFamily } from "@/lib/useFamily";
 
@@ -56,6 +57,7 @@ export default function CallsPage() {
                       {c.summary.complaints.length > 0 && <p className="sm:col-span-2">Mentioned: {c.summary.complaints.join(", ")}</p>}
                     </div>
                   )}
+                  <CallPlayer call={c} parent={family} className="mb-5 border border-line" />
                   <p className="mb-2 text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">Transcript</p>
                   <div className="space-y-2">
                     {c.transcript.map((t, j) => (

@@ -1,16 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  AlertTriangle, ArrowRight, CalendarDays, ChevronRight, Moon, Pause, Phone, PhoneCall,
-  Pill, Play, Send, Smile, Sparkles, TrendingDown, Utensils,
+  AlertTriangle, ArrowRight, CalendarDays, ChevronRight, Moon, Phone, PhoneCall,
+  Pill, Send, Smile, Sparkles, TrendingDown, Utensils,
 } from "lucide-react";
 import { Avatar, Mark, medsStatus, overallStatus, ParentSwitcher, StatusPill, SunriseHills } from "@/components/bits";
 import { computeAlerts, computeTrends, prettyDate } from "@/lib/insights";
-import { getLanguage } from "@/lib/languages";
-import { loadClips, playAudio, stopAudio } from "@/lib/recorder";
-import { speak, stopSpeaking } from "@/lib/speech";
+import { CallPlayer } from "@/components/CallPlayer";
 import { saveParent } from "@/lib/store";
 import { isoDay } from "@/lib/seed";
 import { useFamily } from "@/lib/useFamily";
@@ -22,16 +20,12 @@ function greeting() {
 
 export default function HomePage() {
   const { household, parent, calls } = useFamily();
-  const [playing, setPlaying] = useState(false);
-  const playToken = useRef(0);
   const [msg, setMsg] = useState<string | null>(null);
   const [today, setToday] = useState("");
   useEffect(() => {
     setToday(new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }));
   }, []);
-  const stopAll = () => { playToken.current++; stopSpeaking(); stopAudio(); setPlaying(false); };
-  useEffect(() => { setMsg(null); stopAll(); }, [parent?.id]);
-  useEffect(() => () => { playToken.current++; stopSpeaking(); stopAudio(); }, []);
+  useEffect(() => { setMsg(null); }, [parent?.id]);
   if (!household || !parent) return <div className="h-[60vh]" />;
 
   const sorted = [...calls].sort((a, b) => b.date.localeCompare(a.date));
@@ -46,29 +40,7 @@ export default function HomePage() {
   const summaryIsToday = summarized?.date === isoDay(0);
   const message = msg ?? parent.message;
 
-  // Listen: the real call if we have it (phone recording, or the parent's
-  // recorded answers with the caller's lines spoken in between), else the summary.
-  const hasRecording = Boolean(summarized?.retellCallId || summarized?.hasClips);
-  const listen = async () => {
-    if (playing) { stopAll(); return; }
-    if (!s || !summarized) return;
-    const token = ++playToken.current;
-    setPlaying(true);
-    if (summarized.retellCallId) {
-      await playAudio(`/api/phone/recording?id=${encodeURIComponent(summarized.retellCallId)}`);
-    } else if (summarized.hasClips) {
-      const clips = (await loadClips(summarized.id)) ?? {};
-      const locale = getLanguage(parent.language).speech;
-      for (const [i, t] of summarized.transcript.entries()) {
-        if (token !== playToken.current) return;
-        if (t.role === "ai") await speak(t.text, locale);
-        else if (clips[i]) await playAudio(clips[i]);
-      }
-    } else {
-      await speak(`${s.summary} ${s.highlight}`, "en-IN", 1);
-    }
-    if (token === playToken.current) setPlaying(false);
-  };
+
 
   const checks = [
     { label: "Medicines", icon: Pill, v: medsStatus(parent, summarized) },
@@ -150,17 +122,7 @@ export default function HomePage() {
             <>
               <p className="mt-3 text-[17px] leading-relaxed text-ink-2 sm:text-[18px]">{s.summary}</p>
               {s.highlight && <p className="mt-3 rounded-2xl bg-white/60 px-4 py-3 text-[15px] italic text-ink-2">“{s.highlight}”</p>}
-              <button onClick={listen} className="mt-5 flex w-full items-center gap-4 rounded-full bg-white/70 py-2 pl-2 pr-5 text-left transition hover:bg-white" aria-label={playing ? "Stop" : hasRecording ? "Listen to the call" : "Listen to summary"}>
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-lav-2 text-ink">
-                  {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 translate-x-px" fill="currentColor" />}
-                </span>
-                <span className="flex h-6 min-w-0 flex-1 items-center gap-[3px] overflow-hidden" aria-hidden>
-                  {Array.from({ length: 42 }).map((_, i) => (
-                    <span key={i} className={`w-[3px] shrink-0 rounded-full bg-iris/50 ${playing ? "wave-bar" : ""}`} style={{ height: `${30 + ((i * 37) % 70)}%`, animationDelay: `${(i % 7) * 0.08}s` }} />
-                  ))}
-                </span>
-                <span className="shrink-0 text-[14px] font-medium text-muted">{playing ? "Stop" : hasRecording ? `Listen to the call${summarized?.durationSec ? ` · ${Math.floor(summarized.durationSec / 60)}:${String(summarized.durationSec % 60).padStart(2, "0")}` : ""}` : "Listen to summary"}</span>
-              </button>
+              {summarized && <CallPlayer call={summarized} parent={parent} className="mt-5" />}
             </>
           ) : (
             <>

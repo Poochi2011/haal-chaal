@@ -61,11 +61,22 @@ let speakToken = 0;
  * sound far less robotic in short phrases). Resolves when finished, or at once
  * if the browser has no voice for this language.
  */
-export async function speak(text: string, locale: string, rate = 0.95): Promise<void> {
+/** A second voice for the same language (the parent, when replaying a call). */
+async function otherVoice(locale: string): Promise<{ voice: SpeechSynthesisVoice; pitch: number } | null> {
+  const main = await pickVoice(locale);
+  if (!main) return null;
+  const base = locale.split("-")[0];
+  const alt = speechSynthesis.getVoices().find((v) => v !== main && (v.lang.replace("_", "-") === locale || v.lang.toLowerCase().startsWith(base)));
+  return alt ? { voice: alt, pitch: 1 } : { voice: main, pitch: 0.8 };
+}
+
+export async function speak(text: string, locale: string, rate = 0.95, as: "caller" | "parent" = "caller"): Promise<void> {
   if (!speechSupported().speak) return;
   speechSynthesis.cancel();
-  const voice = await pickVoice(locale);
+  const picked = as === "parent" ? await otherVoice(locale) : null;
+  const voice = picked?.voice ?? (await pickVoice(locale));
   if (!voice) return;
+  const pitch = picked?.pitch ?? 1;
   const token = ++speakToken;
   text = speakable(text, voice.lang);
   const parts = text.match(/[^.!?।|]+[.!?।|]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [text];
@@ -76,7 +87,7 @@ export async function speak(text: string, locale: string, rate = 0.95): Promise<
       u.voice = voice;
       u.lang = voice.lang;
       u.rate = rate;
-      u.pitch = 1;
+      u.pitch = pitch;
       // Chrome sometimes never fires onend; keep a timeout guard.
       const guard = setTimeout(resolve, 2000 + part.length * 130);
       u.onend = u.onerror = () => { clearTimeout(guard); resolve(); };
