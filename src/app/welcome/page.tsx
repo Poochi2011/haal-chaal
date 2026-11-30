@@ -93,29 +93,12 @@ export default function WelcomePage() {
             <>
               <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-amber">For parents who live alone</p>
               <h1 className="mt-2 text-[28px] font-semibold leading-[1.12] tracking-[-0.02em] text-ink sm:text-[34px]">A daily call for your parents, in their own language.</h1>
-              <p className="mt-3 text-[16px] leading-relaxed text-ink-2">
-                Every evening Haal-Chaal rings them, asks about medicines, food and mood, and remembers yesterday. You get a short summary, and an alert if something is wrong.
+              <p className="mt-4 text-[16px] leading-relaxed text-ink-2">
+                Every evening Haal-Chaal rings them to ask about medicines, food and mood. You get a short summary, and an alert if something is wrong.
               </p>
+              <p className="mt-3 text-[14px] text-muted">Nothing to install. They just pick up and talk.</p>
 
-              {/* What a call looks like */}
-              <div className="mt-6 rounded-3xl bg-[linear-gradient(160deg,#f1edfc,#fdeee2)] p-4 sm:p-5" aria-label="Example call">
-                <div className="flex items-center gap-2 text-[12px] font-semibold text-muted">
-                  <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-leaf/60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-leaf" /></span>
-                  7:00 pm · calling Mummy-ji
-                </div>
-                <div className="mt-3 space-y-2 text-[15px] leading-snug">
-                  <p className="w-fit max-w-[85%] rounded-2xl rounded-tl-md bg-white px-3.5 py-2 text-ink shadow-sm">नमस्ते मम्मी-जी! आज BP की गोली ली?</p>
-                  <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-tr-md bg-navy px-3.5 py-2 text-white">हाँ बेटा, ले ली। घुटना थोड़ा दुख रहा है।</p>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[12.5px] font-medium">
-                  <span className="rounded-full bg-leaf-soft px-2.5 py-1 text-leaf">✓ BP tablet</span>
-                  <span className="rounded-full bg-leaf-soft px-2.5 py-1 text-leaf">✓ Ate well</span>
-                  <span className="rounded-full bg-peach-2 px-2.5 py-1 text-amber">Knee pain</span>
-                </div>
-              </div>
-
-              <p className="mt-4 text-[14px] text-muted">They don&apos;t install anything. They just pick up and talk.</p>
-              <div className="mt-6 flex flex-col gap-3">
+              <div className="mt-8 flex flex-col gap-3">
                 <button onClick={() => setStep(1)} className="flex items-center justify-center gap-2 rounded-2xl bg-navy px-6 py-4 text-[16px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(31,39,71,0.7)] transition hover:bg-navy-2">
                   Set up my parents <ArrowRight className="h-5 w-5" />
                 </button>
