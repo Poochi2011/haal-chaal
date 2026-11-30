@@ -14,6 +14,9 @@ import type { CallRecord, Parent } from "@/lib/types";
 
 let stopOthers: (() => void) | null = null;
 
+// The sample family's father has pre-recorded lines (public/voices, an elderly
+// male Hindi voice made with Kokoro): browsers have no male Hindi voice.
+const RECORDED_SAMPLE = /^seed-papa-\d+$/;
 const MALE = /^(papa|pitaji|babuji|appa|abbu|abba|baba|dada|nana|bapu|bauji)\b/i;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -48,7 +51,15 @@ export function CallPlayer({ call, parent, className = "" }: { call: CallRecord;
     if (call.retellCallId) {
       await playAudio(preloaded.current ?? `/api/phone/recording?id=${encodeURIComponent(call.retellCallId)}`);
     } else {
-      const clips = call.hasClips ? (await loadClips(call.id)) ?? {} : {};
+      const clips: Record<number, Blob | HTMLAudioElement> = call.hasClips ? (await loadClips(call.id)) ?? {} : {};
+      if (RECORDED_SAMPLE.test(call.id)) {
+        call.transcript.forEach((t, i) => {
+          if (t.role !== "parent") return;
+          const a = new Audio(`/voices/${call.id}-${i}.mp3`);
+          a.preload = "auto";
+          clips[i] = a;
+        });
+      }
       for (const [i, t] of call.transcript.entries()) {
         if (me !== token.current) return;
         if (!t.text || t.text === "[silence]") continue;

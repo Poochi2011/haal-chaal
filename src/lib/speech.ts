@@ -74,7 +74,7 @@ export async function speak(text: string, locale: string, rate = 0.95, as: "call
   // installed, and then say nothing at all.
   const voice = await pickVoice(locale);
   if (!voice) return;
-  const pitch = as === "parent-male" ? 0.55 : as === "parent" ? 0.85 : 1;
+  const pitch = as === "parent-male" ? 0.75 : as === "parent" ? 0.85 : 1;
   if (as !== "caller") rate = Math.min(rate, 0.88);
   const token = ++speakToken;
   text = speakable(text, voice.lang);
