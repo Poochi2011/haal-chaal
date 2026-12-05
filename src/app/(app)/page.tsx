@@ -54,8 +54,7 @@ export default function HomePage() {
       {/* Greeting */}
       <section className="rise flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="hidden text-[13px] font-semibold uppercase tracking-[0.18em] text-muted sm:block">AI care companion for your parents</p>
-          <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[40px]">
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[40px]">
             {greeting()}, {household.childName || "there"}
           </h1>
           <p className="mt-1 text-[17px] text-ink-2 sm:text-[19px]">Here&apos;s how {household.parents.length > 1 ? "your parents are" : `${parent.callName} is`} doing.</p>

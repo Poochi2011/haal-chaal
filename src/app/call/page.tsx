@@ -373,7 +373,7 @@ export default function CallPage() {
             )}
           </div>
           <p className={`mt-4 font-semibold ${big ? "text-[26px] sm:text-[30px]" : "text-[20px]"}`}>{mode === "phone" ? parent.callName : "Haal-Chaal"}</p>
-          <p className="mt-0.5 text-[15px] text-white/65">
+          <p className="mt-0.5 text-[15px] tabular-nums text-white/65">
             {choosing
               ? `How do you want to try ${parent.callName}'s call?`
               : big

@@ -38,6 +38,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Browser surfaces in the app's own colours. */
+::selection { background: #ddd6fb; color: var(--color-ink); }
+:root { caret-color: var(--color-iris); scrollbar-color: #d9cfc4 transparent; }
+:focus-visible { outline: 2px solid var(--color-iris); outline-offset: 2px; border-radius: 10px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #d9cfc4; border-radius: 999px; border: 2px solid var(--color-cream); }
+::-webkit-scrollbar-track { background: transparent; }
 @layer components {
   .card {
     background: #fffdfb;

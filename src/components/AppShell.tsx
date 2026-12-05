@@ -19,9 +19,12 @@ const NAV = [
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link href="/" className={`flex items-center gap-2.5 ${light ? "text-white" : "text-ink"}`}>
-      <Heart className="h-7 w-7" strokeWidth={2.2} />
-      <span className="text-[22px] font-bold tracking-tight">Haal Chaal</span>
+    <Link href="/" className={`group flex items-center gap-2.5 ${light ? "text-white" : "text-ink"}`}>
+      <Heart className="h-7 w-7 transition-transform duration-300 ease-out group-hover:scale-110" strokeWidth={2.2} />
+      <span className="relative text-[22px] font-bold tracking-tight">
+        Haal Chaal
+        <span className={`absolute -bottom-0.5 left-0 h-[2px] w-full origin-left scale-x-0 rounded-full transition-transform duration-300 ease-out group-hover:scale-x-100 ${light ? "bg-amber" : "bg-iris"}`} aria-hidden />
+      </span>
     </Link>
   );
 }
@@ -38,10 +41,17 @@ function Hills() {
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  useEffect(() => { if (!isOnboarded()) router.replace("/welcome"); }, [router]);
+  // First visit: go straight to the welcome page without flashing an empty dashboard.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (isOnboarded()) setReady(true);
+    else router.replace("/welcome");
+  }, [router]);
   const { parent, calls } = useFamily();
   const alertCount = parent ? computeAlerts(parent, calls).length : 0;
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+
+  if (!ready) return <div className="min-h-screen bg-cream" aria-busy="true" />;
 
   return (
     <div className="min-h-screen lg:pl-[272px]">
